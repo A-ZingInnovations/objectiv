@@ -90,6 +90,7 @@ async function withKernel<T>(root: string, fn: (p: KernelProc) => Promise<T>): P
 export async function handleNotebookCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'notebook_kernel_ensure': {

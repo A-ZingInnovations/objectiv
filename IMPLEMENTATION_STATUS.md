@@ -2,7 +2,7 @@
 
 ## Sidebar fully wired — ALL icons now render real content
 
-App.tsx renders panels inline; every activity-bar icon now renders its real panel with props wired to real VS Code-like backend functions (pickWorkspaceFolder/pickWorkspaceFile, scanWorkspace/readWorkspaceFile/writeWorkspaceFile, gitStatusLines/gitCommit/etc., runShellInWorkspace, searchWorkspace, etc.) instead of stubs:
+App.tsx renders panels inline; every activity-bar icon now renders its real panel with props wired to real VS Code-like backend functions. WorkbenchShell.tsx (dead code — not imported anywhere, kept as reference chrome) also had its stub handlers replaced with real desktopWorkspace calls (writeWorkspaceFile for new file, runShellInWorkspace for dev containers, refreshExplorer for explorer/search/SCM refresh, etc.).
 
 | Icon | Panel | Status |
 |------|-------|--------|

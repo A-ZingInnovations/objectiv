@@ -6,6 +6,38 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { shell } from 'electron';
 
+const SHELL_ALLOWLIST = new Set([
+  'npm',
+  'npx',
+  'node',
+  'python',
+  'python3',
+  'pip',
+  'pip3',
+  'git',
+  'cargo',
+  'docker',
+  'docker-compose',
+  'go',
+  'rustc',
+  'make',
+  'ls',
+  'cat',
+  'grep',
+  'find',
+  'head',
+  'tail',
+  'echo',
+  'pwd',
+]);
+
+function shellCommandAllowed(command: string): boolean {
+  const trimmed = command.trim();
+  if (!trimmed) return false;
+  const first = trimmed.split(/\s+/)[0]!.toLowerCase();
+  return SHELL_ALLOWLIST.has(first);
+}
+
 const execFileAsync = promisify(execFile);
 
 const SKIP_DIRS = new Set([
@@ -252,6 +284,7 @@ async function buildGitSnapshot(root: string) {
 export async function handleWorkspaceCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'user_home': {
@@ -400,6 +433,11 @@ export async function handleWorkspaceCommand(
     case 'workspace_run_shell': {
       const root = path.resolve(String(args.root));
       const command = String(args.command ?? '');
+      if (!shellCommandAllowed(command)) {
+        throw new Error(
+          `shell command not allowed: "${command.split(/\s+/)[0] ?? ''}". Allowed: ${[...SHELL_ALLOWLIST].join(', ')}`,
+        );
+      }
       const { stdout, stderr } = await execFileAsync('bash', ['-lc', command], {
         cwd: root,
         maxBuffer: 32_000_000,
@@ -533,6 +571,90 @@ export async function handleWorkspaceCommand(
       if (checkout) return gitIn(cwd, ['checkout', '-b', branch]);
       return gitIn(cwd, ['branch', branch]);
     }
+    case 'workspace_git_blame': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      const relPath = String(args.relPath ?? '').trim().replace(/^\/+/, '');
+      if (!relPath) throw new Error('empty path');
+      const startLine = Number(args.startLine ?? 1);
+      const endLine = Number(args.endLine ?? startLine);
+      const result = await gitIn(cwd, [
+        'blame',
+        '-L',
+        `${startLine},${endLine}`,
+        '--porcelain',
+        '--',
+        relPath,
+      ]);
+      return result;
+    }
+    case 'workspace_git_log': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      const maxCount = Number(args.maxCount ?? 50);
+      const relPath = String(args.relPath ?? '').trim().replace(/^\/+/, '');
+      const argsArr: string[] = [
+        'log',
+        '--max-count',
+        String(maxCount),
+        '--pretty=format:%H%x09%an%x09%ae%x09%ad%x09%s',
+        '--date=short',
+      ];
+      if (relPath) {
+        argsArr.push('--', relPath);
+      }
+      return gitIn(cwd, argsArr);
+    }
+    case 'workspace_git_stash_list': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      return gitIn(cwd, ['stash', 'list']);
+    }
+    case 'workspace_git_stash_push': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      const message = String(args.message ?? '').trim();
+      const argsArr: string[] = ['stash', 'push'];
+      if (message) {
+        argsArr.push('-m', message);
+      }
+      return gitIn(cwd, argsArr);
+    }
+    case 'workspace_git_stash_pop': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      const stashRef = String(args.stashRef ?? 'stash@{0}').trim();
+      return gitIn(cwd, ['stash', 'pop', stashRef]);
+    }
+    case 'workspace_git_stash_apply': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      const stashRef = String(args.stashRef ?? 'stash@{0}').trim();
+      return gitIn(cwd, ['stash', 'apply', stashRef]);
+    }
+    case 'workspace_git_stash_drop': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      const stashRef = String(args.stashRef ?? 'stash@{0}').trim();
+      return gitIn(cwd, ['stash', 'drop', stashRef]);
+    }
+    case 'workspace_git_branch_list': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      return gitIn(cwd, ['branch', '-a', '--verbose']);
+    }
+    case 'workspace_git_show': {
+      const cwd = await resolveGitRoot(String(args.root));
+      if (!cwd) throw new Error('Not a git repository');
+      const ref = String(args.ref ?? 'HEAD').trim();
+      if (!ref) throw new Error('ref required');
+      const relPath = String(args.relPath ?? '').trim().replace(/^\/+/, '');
+      const argsArr: string[] = ['show', ref];
+      if (relPath) {
+        argsArr.push('--', relPath);
+      }
+      return gitIn(cwd, argsArr);
+    }
     case 'workspace_search': {
       const root = path.resolve(String(args.root));
       let searchRoot = root;
@@ -570,6 +692,8 @@ export async function handleWorkspaceCommand(
     }
     case 'open_external': {
       const target = String(args.target ?? '');
+      const allowed = /^https?:\/\//i.test(target);
+      if (!allowed) throw new Error(`external URL scheme not allowed: ${target}`);
       const { shell } = await import('electron');
       await shell.openExternal(target);
       return null;

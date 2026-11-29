@@ -888,6 +888,7 @@ function argStringArray(args: Record<string, unknown>, key: string): string[] {
 export async function handleSlackCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'slack_fetch_workspace':

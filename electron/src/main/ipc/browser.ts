@@ -33,6 +33,7 @@ function boundsFrom(args: Record<string, unknown>): Electron.Rectangle {
 export async function handleBrowserCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   const browserCommands = [
     'objectiv_browser_navigate',

@@ -171,6 +171,29 @@ function trimBase(url: string): string {
   return url.replace(/\/$/, '');
 }
 
+function isPrivateOrLocalHost(url: string): boolean {
+  try {
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (host === 'localhost' || host === '127.0.0.1' || host === '::1' || host === '::') return true;
+    if (host.endsWith('.localhost')) return true;
+    // IPv4 private ranges: 10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16, 169.254.0.0/16
+    const m = /^(\d+)\.(\d+)\.(\d+)\.(\d+)$/.exec(host);
+    if (m) {
+      const a = Number(m[1]);
+      const b = Number(m[2]);
+      if (a === 10) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 169 && b === 254) return true;
+      if (a === 0) return true;
+    }
+    return false;
+  } catch {
+    return true; // unparseable URLs are treated as unsafe
+  }
+}
+
 function isNetworkUnreachableMessage(msg: string): boolean {
   const lowered = msg.toLowerCase();
   return (
@@ -339,6 +362,9 @@ export function formatBytes(n: number): string {
 }
 
 export async function ollamaPing(baseUrl: string): Promise<{ ok: boolean; version?: string; error?: string }> {
+  if (isPrivateOrLocalHost(baseUrl)) {
+    return { ok: false, error: 'private/local LLM base URL not allowed' };
+  }
   try {
     const res = await fetch(`${trimBase(baseUrl)}/api/version`, { method: 'GET' });
     if (!res.ok) return { ok: false, error: `${res.status} ${res.statusText}` };
@@ -350,6 +376,7 @@ export async function ollamaPing(baseUrl: string): Promise<{ ok: boolean; versio
 }
 
 export async function ollamaListModels(baseUrl: string): Promise<OllamaModel[]> {
+  if (isPrivateOrLocalHost(baseUrl)) throw new Error('private/local LLM base URL not allowed');
   const res = await fetch(`${trimBase(baseUrl)}/api/tags`);
   if (!res.ok) throw new Error(`Ollama list failed: ${res.status} ${res.statusText}`);
   const data = (await res.json()) as { models?: OllamaModel[] };
@@ -357,6 +384,7 @@ export async function ollamaListModels(baseUrl: string): Promise<OllamaModel[]> 
 }
 
 export async function ollamaDeleteModel(baseUrl: string, name: string): Promise<void> {
+  if (isPrivateOrLocalHost(baseUrl)) throw new Error('private/local LLM base URL not allowed');
   const res = await fetch(`${trimBase(baseUrl)}/api/delete`, {
     method: 'DELETE',
     headers: { 'Content-Type': 'application/json' },
@@ -375,6 +403,7 @@ export async function ollamaPullModel(
   onProgress: (p: PullProgress) => void,
   signal?: AbortSignal,
 ): Promise<void> {
+  if (isPrivateOrLocalHost(baseUrl)) throw new Error('private/local LLM base URL not allowed');
   let res: Response;
   try {
     res = await fetch(`${trimBase(baseUrl)}/api/pull`, {
@@ -428,6 +457,7 @@ export async function ollamaChat(
   model: string,
   messages: LlmChatMessage[],
 ): Promise<string> {
+  if (isPrivateOrLocalHost(baseUrl)) throw new Error('private/local LLM base URL not allowed');
   const endpoint = `${trimBase(baseUrl)}/api/chat`;
   let res: Response;
   try {
@@ -453,6 +483,7 @@ export async function byokListModels(
   apiKey: string,
   org?: string,
 ): Promise<string[]> {
+  if (isPrivateOrLocalHost(baseUrl)) throw new Error('private/local LLM base URL not allowed');
   const headers: Record<string, string> = { Accept: 'application/json' };
   if (apiKey) headers.Authorization = `Bearer ${apiKey}`;
   if (org) headers['OpenAI-Organization'] = org;
@@ -473,6 +504,7 @@ export async function byokChat(
   messages: LlmChatMessage[],
   org?: string,
 ): Promise<string> {
+  if (isPrivateOrLocalHost(baseUrl)) throw new Error('private/local LLM base URL not allowed');
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
     Accept: 'application/json',

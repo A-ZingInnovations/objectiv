@@ -13,7 +13,7 @@ import { ACTIVITY_BAR_ITEMS, type ActivityPanel } from '../activityPanels';
 import { BottomPanelTab } from '../bottomPanel';
 import { PRODUCT_NAME, PRODUCT_CODE, PRODUCT_TAGLINE } from '../branding';
 import { useObjectivSettings } from '../settingsContext';
-import { pickWorkspaceFolder, pickWorkspaceFile } from '../desktopWorkspace';
+import { pickWorkspaceFolder, pickWorkspaceFile, writeWorkspaceFile, runShellInWorkspace, isElectronDesktop } from '../desktopWorkspace';
 import ContextMenuPortal from './ContextMenuPortal';
 import SidebarSplit from './SidebarSplit';
 import LiveStatsPanel from './LiveStatsPanel';
@@ -87,6 +87,11 @@ type WorkbenchShellProps = {
   terminal: ReactNode;
   problems: ReactNode;
   output?: ReactNode;
+  /** Explorer shell callbacks */
+  closeEditor?: (path: string) => void;
+  refreshExplorer?: () => void;
+  selectRoot?: (index: number) => void;
+  connectHost?: () => void;
 };
 
 export default function WorkbenchShell({
@@ -107,6 +112,7 @@ export default function WorkbenchShell({
   onCloneRepository,
   onAddFolderToWorkspace,
   onCloseFolder,
+  newFile,
   saveFile,
   saveAllFiles,
   toggleAutoSave,
@@ -125,6 +131,10 @@ export default function WorkbenchShell({
   terminal,
   problems,
   output,
+  closeEditor,
+  refreshExplorer,
+  selectRoot,
+  connectHost,
 }: WorkbenchShellProps) {
   const { settings, patchSettings } = useObjectivSettings();
 
@@ -248,15 +258,36 @@ export default function WorkbenchShell({
                     openEditorPaths={openEditorPaths ?? []}
                     activeEditorPath={activeEditorPath ?? null}
                     onActivateEditor={onActivateEditor}
-                    onCloseEditor={() => {}}
+                    onCloseEditor={(path) => void closeEditor?.(path)}
                     onOpenFile={(path) => void onActivateEditor(path)}
-                    onNewFile={() => {}}
+                    onNewFile={() => {
+                      if (!isElectronDesktop()) {
+                        void newFile?.();
+                        return;
+                      }
+                      const root = workspaceRoots?.[activeRootIndex ?? 0];
+                      if (!root) {
+                        void onOpenFolder();
+                        return;
+                      }
+                      const name = window.prompt('File name', 'untitled.txt');
+                      if (!name?.trim()) return;
+                      const safe = name.trim().replace(/[\\/]/g, '-');
+                      void writeWorkspaceFile(root, safe, '').then(() => {
+                        void onActivateEditor(`${root.replace(/\/$/, '')}/${safe}`);
+                        void refreshExplorer?.();
+                        void onRefreshExplorer?.();
+                      });
+                    }}
                     onOpenFolder={onOpenFolder}
-                    onAddFolder={() => {}}
-                    onSelectRoot={() => {}}
-                    onRefresh={() => {}}
-                    onCloseFolder={() => {}}
-                    onConnectHost={() => {}}
+                    onAddFolder={() => void onAddFolderToWorkspace?.()}
+                    onSelectRoot={() => void selectRoot?.(activeRootIndex ?? 0)}
+                    onRefresh={() => {
+                      void refreshExplorer?.();
+                      void onRefreshExplorer?.();
+                    }}
+                    onCloseFolder={onCloseFolder}
+                    onConnectHost={() => void connectHost?.()}
                   />
                 ) : activePanel === 'search' ? (
                   <SearchPanel
@@ -264,25 +295,62 @@ export default function WorkbenchShell({
                     scopeFolder={searchScopeFolder}
                     onQuickOpen={onQuickOpen}
                     onOpenFolder={onOpenFolder}
-                    onRefreshExplorer={onRefreshExplorer}
+                    onRefreshExplorer={() => {
+                      void refreshExplorer?.();
+                      void onRefreshExplorer?.();
+                    }}
                     onOpenMatch={(rel, line) => onOpenSearchMatch?.(rel, line)}
                   />
                 ) : activePanel === 'scm' ? (
-                  <ScmPanel workspaceRoot={primary.workspaceRoot ?? null} onRefresh={() => {}} />
+                  <ScmPanel
+                    workspaceRoot={primary.workspaceRoot ?? null}
+                    onRefresh={() => {
+                      void refreshExplorer?.();
+                      void onRefreshExplorer?.();
+                    }}
+                    onOpenFolder={onOpenFolder}
+                  />
                 ) : activePanel === 'run' ? (
-                  <RunPanel workspaceRoot={primary.workspaceRoot ?? null} />
+                  <RunPanel
+                    workspaceRoot={primary.workspaceRoot ?? null}
+                    activePath={activeEditorPath ?? undefined}
+                    onOpenFolder={onOpenFolder}
+                  />
                 ) : activePanel === 'testing' ? (
-                  <TestingPanel workspaceRoot={primary.workspaceRoot ?? null} />
+                  <TestingPanel
+                    workspaceRoot={primary.workspaceRoot ?? null}
+                    onOpenFolder={onOpenFolder}
+                  />
                 ) : activePanel === 'extensions' ? (
                   <ExtensionsPanel />
                 ) : activePanel === 'devcontainers' ? (
-                  <DevContainersPanel />
+                  <DevContainersPanel
+                    workspaceFiles={(workspaceRoots ? [] : undefined) as string[] | undefined}
+                    files={{}}
+                    activeRoot={primary.workspaceRoot ?? null}
+                    onRunCommand={(command) => {
+                      const root = primary.workspaceRoot ?? workspaceRoots?.[activeRootIndex ?? 0];
+                      if (root) void runShellInWorkspace(root, command);
+                    }}
+                    onOpenFile={(rel) => void onActivateEditor(`${primary.workspaceRoot ?? ''}/${rel}`.replace(/\/+$/, ''))}
+                  />
                 ) : activePanel === 'outline' ? (
-                  <OutlineView workspaceRoot={primary.workspaceRoot ?? null} path={activeEditorPath ?? null} />
+                  <OutlineView
+                    workspaceRoot={primary.workspaceRoot ?? null}
+                    path={activeEditorPath ?? null}
+                  />
                 ) : activePanel === 'chat' ? (
                   <ChatPanel />
                 ) : activePanel === 'browser' ? (
-                  <BrowserPanel sessions={[]} activeId={null} bookmarks={[]} onOpenTab={() => {}} onNewTab={() => {}} onOpenBookmark={() => {}} onRemoveBookmark={() => {}} />
+                  <BrowserPanel
+                    sessions={[]}
+                    activeId={null}
+                    bookmarks={[]}
+                    onOpenTab={() => {}}
+                    onNewTab={() => {}}
+                    onOpenBookmark={() => {}}
+                    onRemoveBookmark={() => {}}
+                  />
                 ) : activePanel === 'llm' ? (
                   <LlmSuiteRightPanel
                     agentRef={undefined as any}
@@ -291,10 +359,10 @@ export default function WorkbenchShell({
                     sidecarUrl=""
                     pilotUser=""
                     sessionId=""
-                    hasWorkspace={false}
+                    hasWorkspace={Boolean(primary.workspaceRoot)}
                     onRunId={() => {}}
                     onApplyActions={() => {}}
-                    onOpenSettings={() => {}}
+                    onOpenSettings={() => void setPanelOpen(false)}
                   />
                 ) : activePanel === 'problems' ? (
                   <ProblemsPanel diagnostics={{}} onOpen={() => {}} />

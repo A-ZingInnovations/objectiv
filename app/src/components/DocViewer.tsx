@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import mammoth from 'mammoth';
+import DOMPurify from 'dompurify';
 import { uint8ToArrayBuffer } from '../fileViewers';
 
 type Props = {
@@ -69,7 +70,7 @@ export default function DocViewer({ path, data, legacy, onOpenExternal }: Props)
         </div>
       )}
       {!busy && !error && (
-        <div className="word-viewer-body markdown-body" dangerouslySetInnerHTML={{ __html: html }} />
+        <div className="word-viewer-body markdown-body" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(html) }} />
       )}
     </div>
   );

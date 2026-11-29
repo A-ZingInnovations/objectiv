@@ -171,7 +171,11 @@ function pythonConnect(sess: DebugSession, host: string, port: number): void {
 
 /** ---------- IPC handlers ---------- */
 
-export async function handleDebugCommand(cmd: string, args: Record<string, unknown>): Promise<unknown> {
+export async function handleDebugCommand(
+  cmd: string,
+  args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
+): Promise<unknown> {
   switch (cmd) {
     case 'debug_launch_node': {
       const sessionId = String(args.sessionId ?? '');

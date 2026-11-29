@@ -302,6 +302,7 @@ const slackSocketService = new SlackSocketService();
 export async function handleSlackSocketCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'slack_socket_start': {

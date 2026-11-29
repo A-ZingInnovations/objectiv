@@ -57,6 +57,7 @@ function manifestVersion(manifestJson: string): string {
 export async function handleMarketplaceCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'marketplace_apps_dir': {

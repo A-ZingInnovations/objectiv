@@ -111,7 +111,7 @@ async function dispatchInvoke(
   sender: Electron.WebContents,
 ): Promise<unknown> {
   for (const handler of INVOKE_HANDLERS) {
-    const out = await handler(cmd, args);
+    const out = await handler(cmd, args, sender);
     if (out !== undefined) return out;
   }
 

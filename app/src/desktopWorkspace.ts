@@ -337,6 +337,42 @@ export async function gitCommit(root: string, message: string): Promise<string> 
   return nativeInvoke<string>('workspace_git_commit', { root, message });
 }
 
+export async function gitBlame(root: string, relPath: string, startLine: number, endLine: number): Promise<string> {
+  return nativeInvoke<string>('workspace_git_blame', { root, relPath, startLine, endLine });
+}
+
+export async function gitLog(root: string, maxCount?: number, relPath?: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_log', { root, maxCount: maxCount ?? 50, relPath: relPath ?? '' });
+}
+
+export async function gitStashList(root: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_stash_list', { root });
+}
+
+export async function gitStashPush(root: string, message?: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_stash_push', { root, message: message ?? '' });
+}
+
+export async function gitStashPop(root: string, stashRef?: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_stash_pop', { root, stashRef: stashRef ?? 'stash@{0}' });
+}
+
+export async function gitStashApply(root: string, stashRef?: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_stash_apply', { root, stashRef: stashRef ?? 'stash@{0}' });
+}
+
+export async function gitStashDrop(root: string, stashRef?: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_stash_drop', { root, stashRef: stashRef ?? 'stash@{0}' });
+}
+
+export async function gitBranchList(root: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_branch_list', { root });
+}
+
+export async function gitShow(root: string, ref?: string, relPath?: string): Promise<string> {
+  return nativeInvoke<string>('workspace_git_show', { root, ref: ref ?? 'HEAD', relPath: relPath ?? '' });
+}
+
 export async function ptySpawn(
   root: string,
   opts?: { sessionId?: string; shell?: string; argv?: string[] },

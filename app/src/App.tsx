@@ -2713,7 +2713,6 @@ export default function App() {
               <ScmPanel
                 workspaceRoot={activeRoot}
                 onRefresh={() => void refreshGit()}
-                onOpenFile={(rel) => void openFile(encodeDiskPath(activeRootIndex, rel))}
                 onOpenFolder={() => void openFolder()}
               />
             )}

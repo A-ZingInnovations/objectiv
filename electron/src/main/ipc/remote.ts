@@ -152,6 +152,7 @@ function execError(e: { stdout?: string; stderr?: string; message?: string }): E
 export async function handleRemoteCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'ssh_config_hosts': {
@@ -190,6 +191,7 @@ export async function handleRemoteCommand(
     }
     case 'remote_scp_run': {
       const scpBin = String(args.scpBin ?? 'scp');
+      if (!/^[a-zA-Z0-9._-]+$/.test(scpBin)) throw new Error('invalid scp binary name');
       const argv = Array.isArray(args.argv)
         ? (args.argv as unknown[]).map((a) => String(a))
         : [];

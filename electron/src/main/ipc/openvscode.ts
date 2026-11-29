@@ -45,6 +45,7 @@ function waitForPort(host: string, port: number, timeoutMs: number): Promise<voi
 export async function handleOpenVsCodeCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'openvscode_start': {

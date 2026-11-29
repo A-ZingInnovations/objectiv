@@ -82,6 +82,7 @@ async function diskUsage(path: string): Promise<{
 export async function handleStatsCommand(
   cmd: string,
   args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
 ): Promise<unknown> {
   switch (cmd) {
     case 'stats_cpu': {

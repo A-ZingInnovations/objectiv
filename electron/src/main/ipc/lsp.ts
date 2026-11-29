@@ -53,7 +53,11 @@ function attachReader(sessionId: string, child: ChildProcessWithoutNullStreams):
   });
 }
 
-export async function handleLspCommand(cmd: string, args: Record<string, unknown>): Promise<unknown> {
+export async function handleLspCommand(
+  cmd: string,
+  args: Record<string, unknown>,
+  _sender?: Electron.WebContents,
+): Promise<unknown> {
   switch (cmd) {
     case 'lsp_start': {
       const sessionId = String(args.sessionId ?? '');
