@@ -89,4 +89,4 @@ Milestone 12 — Debugger UI (stack-based options, inline SCM diff) — DONE
 Milestone 13 — Remote development (SSH/SFTP, dev container attach) — DONE
 Milestone 14 — Editor core: multi-cursor editing (Alt+click) — DONE
 Milestone 15 — Editor core: code folding — DONE
-Milestone 16 — Editor: breadcrumbs UI — IN_PROGRESS
+Milestone 16 — Editor: breadcrumbs UI — DONE

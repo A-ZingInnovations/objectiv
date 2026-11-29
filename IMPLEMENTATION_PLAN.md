@@ -50,6 +50,12 @@ F. Testing & Verification — build results, unit/integration test results, lint
 | 8 | Testing & Verification | build/test/lint results + failed test details |
 | 9 | Claude Code adapter | hook-based event ingestion |
 | 10 | Additional adapters + E2E | Codex/Cursor/custom adapters + one end-to-end monitored execution + final test run |
+| 11 | Sidebar module wiring | 7 default activity-bar icons, all panels wired to real backend functions, activity bar toggle |
+| 12 | Debugger UI | stack-based options, inline SCM diff viewer |
+| 13 | Remote development | SSH/SFTP file browsing, dev container attach |
+| 14 | Editor core: multi-cursor editing | Alt+click multi-cursor |
+| 15 | Editor core: code folding | code folding support |
+| 16 | Editor: breadcrumbs UI | LSP document-symbol breadcrumb navigation |
 
 ## Acceptance criteria
 - Dashboard displays real execution events
